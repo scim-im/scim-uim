@@ -254,6 +254,8 @@ extern "C" {
             if (count >= __uim_nr_uuids) break;
         }
 
+        uim_release_context (uc);
+
         // Get all uuids.
         for (i = 0; i < count; ++i)
             __uim_input_methods [i].uuid = config->read (String (SCIM_CONFIG_IMENGINE_UIM_UUID) + __uim_input_methods [i].name,
@@ -369,6 +371,7 @@ UIMInstance::UIMInstance (UIMFactory   *factory,
                           const String &encoding,
                           int           id)
     : IMEngineInstanceBase (factory, encoding, id),
+      m_preedit_caret (0),
       m_show_lookup_table (false)
 {
 
@@ -488,7 +491,7 @@ void
 UIMInstance::reset ()
 {
     SCIM_DEBUG_IMENGINE(2) << "reset.\n";
-    uim_reset_context (m_uc);
+    if (m_uc) uim_reset_context (m_uc);
 }
 
 void
@@ -497,6 +500,8 @@ UIMInstance::focus_in ()
     SCIM_DEBUG_IMENGINE(2) << "focus_in.\n";
 
     hide_aux_string ();
+
+    if (!m_uc) return;
 
     uim_prop_list_update (m_uc);
     uim_prop_label_update (m_uc);
@@ -524,7 +529,7 @@ UIMInstance::trigger_property (const String &property)
 
     SCIM_DEBUG_IMENGINE(2) << "trigger_property : " << property << " - " << uim_prop << "\n";
 
-    uim_prop_activate (m_uc, uim_prop.c_str ());
+    if (m_uc) uim_prop_activate (m_uc, uim_prop.c_str ());
 }
 
 int
