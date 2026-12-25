@@ -32,6 +32,7 @@
   #include <config.h>
 #endif
 
+#include <cstring>
 #include <scim.h>
 #include "scim_uim_imengine.h"
 #include <uim/uim-util.h>
@@ -437,8 +438,8 @@ UIMInstance::select_candidate (unsigned int item)
 
     SCIM_DEBUG_IMENGINE(2) << "select_candidate.\n";
 
-    int current = m_lookup_table.get_cursor_pos_in_current_page ();
- 
+    unsigned int current = m_lookup_table.get_cursor_pos_in_current_page ();
+
     if (current != item) {
         m_lookup_table.set_cursor_pos_in_current_page (item);
         uim_set_candidate_index (m_uc, m_lookup_table.get_cursor_pos ());
@@ -471,7 +472,7 @@ void
 UIMInstance::lookup_table_page_down ()
 {
     if (!m_uc || !m_lookup_table.number_of_candidates () ||
-        m_lookup_table.get_current_page_start () + m_lookup_table.get_current_page_size () >=
+        (uint32) (m_lookup_table.get_current_page_start () + m_lookup_table.get_current_page_size ()) >=
           m_lookup_table.number_of_candidates ())
         return;
 
@@ -750,7 +751,7 @@ UIMInstance::uim_prop_label_update_cb (void *ptr, const char *str)
             scim_split_string_list (prop_values, prop_strings [i], '\t');
             if (prop_values.size () < 2) continue;
 
-            snprintf (buf, 80, "/IMEngine/UIM/branch%d", i+1);
+            snprintf (buf, sizeof (buf), "/IMEngine/UIM/branch%zu", i + 1);
 
             PropertyList::iterator it = std::find (this_ptr->m_properties.begin (),
                                                    this_ptr->m_properties.end (),
@@ -800,7 +801,7 @@ UIMInstance::uim_cand_select_cb (void *ptr, int index)
 
         SCIM_DEBUG_IMENGINE(2) << "uim_cand_select_cb : " << index << "\n";
 
-        if (index >= 0 && index < this_ptr->m_lookup_table.number_of_candidates ()) {
+        if (index >= 0 && index < (int) this_ptr->m_lookup_table.number_of_candidates ()) {
             this_ptr->m_lookup_table.set_cursor_pos (index);
             this_ptr->update_lookup_table (this_ptr->m_lookup_table);
         }
